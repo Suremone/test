@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OP Days by Department</title>
+<meta name="claude:search" content="A formal hospital reference page. Tap a department such as General Medicine to see the weekdays its OP runs, with weekday names in Malayalam, plus a full weekly chart of every department.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@600;700&family=Source+Sans+3:wght@400;600;700&family=Noto+Sans+Malayalam:wght@400;600&display=swap">
+<style>
+:root{--bg:#F3F4F6;--sf:#fff;--ink:#1F2A37;--mu:#5B6675;--ln:#D5DAE0;--ac:#1D4E89;--onac:#fff;--tn:#E4ECF6;--ok:#1B6B3A;--oktn:#E2F2E8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151C;--sf:#18202A;--ink:#E7ECF2;--mu:#9AA6B5;--ln:#2C3744;--ac:#7FB0EA;--onac:#0B1624;--tn:#1F2D40;--ok:#7BD39A;--oktn:#1A3425}}
+:root[data-theme="dark"]{--bg:#10151C;--sf:#18202A;--ink:#E7ECF2;--mu:#9AA6B5;--ln:#2C3744;--ac:#7FB0EA;--onac:#0B1624;--tn:#1F2D40;--ok:#7BD39A;--oktn:#1A3425}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 "Source Sans 3","Noto Sans Malayalam",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 32px}
+h1,h2,h3,p{margin:0}
+header{padding:8px 0 18px;border-bottom:2px solid var(--ink);margin-bottom:20px}
+header p{color:var(--mu);font-size:16px}
+h1{font:700 28px/1.2 "Source Serif 4",Georgia,serif}
+#detail{background:var(--sf);border:1px solid var(--ln);border-top:4px solid var(--ac);border-radius:4px;padding:18px 16px}
+#detail h2{font:700 26px/1.2 "Source Serif 4",Georgia,serif}
+#detail .sub{color:var(--mu);font-size:16px;margin:4px 0 12px}
+.days{list-style:none;margin:0;padding:0;border-top:1px solid var(--ln)}
+.days li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--ln);font-size:20px}
+.days .st{font-size:16px;font-weight:600;padding:3px 10px;border-radius:4px}
+.days li.on .st{background:var(--oktn);color:var(--ok)}
+.days li.off{color:var(--mu)}
+.days li.off .st{font-weight:400}
+.days li.on{font-weight:600}
+.note{margin-top:12px;padding:10px 12px;background:var(--tn);border-radius:4px;font-size:16px}
+h3.sec{font:700 20px/1.2 "Source Serif 4",Georgia,serif;margin:26px 0 10px}
+#list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#list button{min-height:56px;padding:8px 12px;text-align:left;background:var(--sf);color:var(--ink);border:1px solid var(--ln);border-radius:4px;font:600 17px/1.25 inherit;font-family:inherit;cursor:pointer}
+#list button[aria-pressed="true"]{background:var(--ac);color:var(--onac);border-color:var(--ac)}
+button:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.tw{overflow-x:auto;border:1px solid var(--ln);border-radius:4px;background:var(--sf)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--ln);text-align:center}
+th{font-weight:600;color:var(--mu);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--sf);font-weight:600;padding-left:10px;min-width:140px}
+td.y{color:var(--ok);font-weight:700}
+td.n{color:var(--ln)}
+tr:last-child td{border-bottom:0}
+footer{margin-top:22px;color:var(--mu);font-size:15px}
+@media(min-width:600px){#list{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>OP Days by Department</h1><p>Thamarassery Taluk Headquarters Hospital</p></header>
+<section id="detail" aria-live="polite"></section>
+<h3 class="sec">Choose a department</h3>
+<div id="list"></div>
+<h3 class="sec">Weekly chart</h3>
+<div class="tw"><table id="chart"></table></div>
+<footer>Hospital phone: <a href="tel:04952223422" style="color:var(--ac);font-weight:600">04952223422</a><br>Services can differ on public holidays.</footer>
+</main>
+<script>
+const ML={1:"തിങ്കൾ",2:"ചൊവ്വ",3:"ബുധൻ",4:"വ്യാഴം",5:"വെള്ളി",6:"ശനി",0:"ഞായർ"};
+const FULL={1:"തിങ്കളാഴ്ച",2:"ചൊവ്വാഴ്ച",3:"ബുധനാഴ്ച",4:"വ്യാഴാഴ്ച",5:"വെള്ളിയാഴ്ച",6:"ശനിയാഴ്ച",0:"ഞായറാഴ്ച"};
+const ORDER=[1,2,3,4,5,6,0],A=[1,2,3,4,5,6];
+const D=[
+{n:"General Medicine",d:A},
+{n:"Pediatrics",d:A},
+{n:"Gynaecology",d:[1,3,5]},
+{n:"General Surgery",d:[1,3,6]},
+{n:"Orthopaedics",d:[2,4,5]},
+{n:"Dental",d:A},
+{n:"NCD",d:A},
+{n:"Eye Testing (Optometry)",d:[1,3,6]},
+{n:"Anaesthesia (PAC)",d:A},
+{n:"Polio",d:[3]},
+{n:"Palliative Care",d:[3]},
+{n:"Anuyatra / Speech Therapy",d:[4]},
+{n:"Mental OP",d:[4],note:"Only on the first Thursday of every month."},
+{n:"General OP",d:[0],note:"Sunday has General OP only. There is no special OP on Sundays."}
+];
+let sel=0;
+function esc(t){return String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function render(){
+  const x=D[sel];
+  const cnt=x.d.length;
+  $("detail").innerHTML=`<h2>${esc(x.n)}</h2><p class="sub">${cnt===1?"Runs on 1 day":"Runs on "+cnt+" days"} of the week</p><ul class="days">`+
+   ORDER.map(i=>{const on=x.d.includes(i);return `<li class="${on?"on":"off"}"><span>${FULL[i]}</span><span class="st">${on?"Available":"No OP"}</span></li>`}).join("")+`</ul>`+(x.note?`<p class="note">${esc(x.note)}</p>`:"");
+  $("list").innerHTML=D.map((y,i)=>`<button aria-pressed="${i===sel}" onclick="pickD(${i})">${esc(y.n)}</button>`).join("");
+  $("chart").innerHTML=`<tr><th>Department</th>${ORDER.map(i=>`<th>${ML[i]}</th>`).join("")}</tr>`+
+   D.map(y=>`<tr><td>${esc(y.n)}</td>${ORDER.map(i=>y.d.includes(i)?`<td class="y" aria-label="Available">✓</td>`:`<td class="n" aria-label="No OP">–</td>`).join("")}</tr>`).join("");
+}
+function $(id){return document.getElementById(id)}
+function pickD(i){sel=i;render();$("detail").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})}
+render();
+</script>
+</body>
+</html>
